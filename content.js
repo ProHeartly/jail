@@ -49,11 +49,12 @@ async function scan(root) {
     while (walker.nextNode()) nodes.push(walker.currentNode);
 
     for (const node of nodes) {
+        if (node.parentElement.closest("[contenteditable]")) continue;
         if (!node.textContent.includes("jail{")) continue;
         const match = node.textContent.match(PATTERN)
         if (match) {
             try {
-                node.textContent.replace(match[0], await decrypt(match[1]));
+                node.textContent = node.textContent.replace(match[0], await decrypt(match[1]));
             } catch {
                 // just leave it alone (if wrong pass or random text)
             }
@@ -76,3 +77,16 @@ new MutationObserver(mutations => {
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
 scan(document.body);
+
+// Alt+E in the msg box activates the encrypt
+document.addEventListener("keydown", async e => {
+    if (!e.altKey || e.code !== "KeyE") return;
+
+    const box = document.activeElement;
+    if (!box.isContentEditable) return;
+
+    e.preventDefault();
+    const out = await encrypt(box.textContent);
+    document.execCommand("selectAll");
+    document.execCommand("insertText", false, out);
+});
