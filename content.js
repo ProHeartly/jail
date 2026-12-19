@@ -41,7 +41,7 @@ async function scan(root) {
         const match = node.textContent.match(PATTERN)
         if (match) {
             try {
-                node.textContent = await decrypt(match[1]);
+                node.textContent.replace(match[0], await decrypt(match[1]));
             } catch {
                 // just leave it alone (if wrong pass or random text)
             }
