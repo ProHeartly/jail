@@ -38,6 +38,7 @@ async function scan(root) {
     while (walker.nextNode()) nodes.push(walker.currentNode);
 
     for (const node of nodes) {
+        if (!node.textContent.includes("jail{")) continue;
         const match = node.textContent.match(PATTERN)
         if (match) {
             try {
@@ -53,10 +54,14 @@ async function scan(root) {
 
 new MutationObserver(mutations => {
     for (const m of mutations) {
-        for (const added of m.addedNodes) {
-            scan(added.nodeType === 1 ? added : added.parentElement);
+        if (m.type === "characterData") {
+            scan(m.target.parentElement);
+        } else {
+            for (const added of m.addedNodes) {
+                scan(added.nodeType === 1 ? added : added.parentElement);
+            }
         }
     }
-}).observe(document.body, { childList: true, subtree: true });
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
 
 scan(document.body);
