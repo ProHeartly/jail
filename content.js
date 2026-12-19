@@ -28,6 +28,17 @@ async function decrypt(b64) {
     return new TextDecoder().decode(data)
 }
 
+// normal text to encryption (aka jail{..})
+async function encrypt(text) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        await keyPromise,
+        new TextEncoder().encode(text)
+    );
+    const all = new Uint8Array([...iv, ...new Uint8Array(data)]);
+    return "jail{" + btoa(String.fromCharCode(...all)) + "}";
+}
 
 // looks at every text node under root, decrypts any jail{..} (aka our format for encrytion) if any found
 async function scan(root) {
