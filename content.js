@@ -79,14 +79,27 @@ function start() {
 
     scan(document.body);
 
-    // Alt+E in the msg box activates the encrypt
+    // Alt+E in the msg box activates the encrypt, decrypts if alr encrypted
+    let sendPlain = false;
+
     document.addEventListener("keydown", async e => {
+        if (sendPlain) return;
+
         const box = document.activeElement;
         if (!box.isContentEditable) return;
 
         if (e.altKey && e.code === "KeyE") {
             e.preventDefault();
             await toggleBox(box);
+        }
+
+        if (e.key === "Enter" && e.ctrlKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            sendPlain = true;
+            pressEnter(box);
+            sendPlain = false;
+            return;
         }
         
         const text = box.textContent;
@@ -95,11 +108,16 @@ function start() {
             e.stopPropagation();
             await encryptbox(box);
 
-            box.dispatchEvent(new KeyboardEvent("keydown", {
-                key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true
-            }));
+            pressEnter(box);
         }
     }, true);
+}
+
+// simulates Enter key so the site sends the msg
+function pressEnter(box) {
+    box.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true
+    }));
 }
 
 async function toggleBox(box) {
