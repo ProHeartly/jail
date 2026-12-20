@@ -3,13 +3,21 @@
     "name": "JAIL",
     "version": "1.0",
     "description": "JAIL - Just Add It Lowk, is a extension that just encrypts chats(insta only for now).",
+    "permissions": [
+        "storage",
+        "activeTab"
+    ],
     "content_scripts": [
         {
-            "matches": ["*://*.instagram.com/*"],
+            "matches": ["<all_urls>"],
             "js": ["content.js"],
             "run_at": "document_end"
         }
     ],
+
+    "action": {
+        "default_popup": "popup.html"
+    },
 
     "browser_specific_settings": {
         "gecko": {

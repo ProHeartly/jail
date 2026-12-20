@@ -1,12 +1,12 @@
-// lets first test with simple static passwordd
-const PASSWORD = "test";
 const SALT = 'jail-salt';
 const PATTERN = /jail\{([A-Za-z0-9+\/=]+)\}/;
+let keyPromise;
+
 
 // derives the AES key
-const keyPromise = (async () => {
+async function makeKey(passphrase) {
     const enc = new TextEncoder();
-    const base = await crypto.subtle.importKey("raw", enc.encode(PASSWORD), "PBKDF2", false, ["deriveKey"]);
+    const base = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
     return crypto.subtle.deriveKey(
         { name: "PBKDF2", salt: enc.encode(SALT), iterations: 100000, hash: "SHA-256" },
         base,
@@ -14,7 +14,7 @@ const keyPromise = (async () => {
         false,
         ["encrypt", "decrypt"]
     );
-})();
+}
 
 // ciphertext to normal text
 async function decrypt(b64) {
@@ -64,29 +64,41 @@ async function scan(root) {
     }
 }
 
-new MutationObserver(mutations => {
-    for (const m of mutations) {
-        if (m.type === "characterData") {
-            scan(m.target.parentElement);
-        } else {
-            for (const added of m.addedNodes) {
-                scan(added.nodeType === 1 ? added : added.parentElement);
+function start() {
+    new MutationObserver(mutations => {
+        for (const m of mutations) {
+            if (m.type === "characterData") {
+                scan(m.target.parentElement);
+            } else {
+                for (const added of m.addedNodes) {
+                    scan(added.nodeType === 1 ? added : added.parentElement);
+                }
             }
         }
-    }
-}).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
-scan(document.body);
+    scan(document.body);
 
-// Alt+E in the msg box activates the encrypt
-document.addEventListener("keydown", async e => {
-    if (!e.altKey || e.code !== "KeyE") return;
+    // Alt+E in the msg box activates the encrypt
+    document.addEventListener("keydown", async e => {
+        if (!e.altKey || e.code !== "KeyE") return;
 
-    const box = document.activeElement;
-    if (!box.isContentEditable) return;
+        const box = document.activeElement;
+        if (!box.isContentEditable) return;
 
-    e.preventDefault();
-    const out = await encrypt(box.textContent);
-    document.execCommand("selectAll");
-    document.execCommand("insertText", false, out);
-});
+        e.preventDefault();
+        const out = await encrypt(box.textContent);
+        document.execCommand("selectAll");
+        document.execCommand("insertText", false, out);
+    });
+}
+
+
+// only runs on site where user has turned on, and only with a passphrase set
+(async () => {
+    const { sites = {}, passphrase } = await chrome.storage.local.get(["sites", "passphrase"]);
+    if (!sites[location.hostname] || !passphrase) return;
+
+    keyPromise = makeKey(passphrase);
+    start();
+})();
