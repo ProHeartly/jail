@@ -1,27 +1,13 @@
-const SALT = 'jail-salt';
 const PATTERN = /jail\{([A-Za-z0-9+\/=]+)\}/;
-let keyPromise;
+let key;
 
-
-// derives the AES key
-async function makeKey(passphrase) {
-    const enc = new TextEncoder();
-    const base = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey(
-        { name: "PBKDF2", salt: enc.encode(SALT), iterations: 100000, hash: "SHA-256" },
-        base,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt", "decrypt"]
-    );
-}
 
 // ciphertext to normal text
 async function decrypt(b64) {
     const all = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     const data = await crypto.subtle.decrypt(
         { name: "AES-GCM", iv: all.slice(0, 12) },
-        await keyPromise,
+        key,
         all.slice(12)
     );
 
@@ -33,7 +19,7 @@ async function encrypt(text) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const data = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv },
-        await keyPromise,
+        key,
         new TextEncoder().encode(text)
     );
     const all = new Uint8Array([...iv, ...new Uint8Array(data)]);
@@ -145,9 +131,12 @@ async function encryptbox(box) {
 
 // only runs on site where user has turned on, and only with a passphrase set
 (async () => {
-    const { sites = {}, passphrase } = await chrome.storage.local.get(["sites", "passphrase"]);
-    if (!sites[location.hostname] || !passphrase) return;
+    const { sites = {} } = await chrome.storage.local.get("sites");
+    if (!sites[location.hostname]) return;
 
-    keyPromise = makeKey(passphrase);
+    const { key: saved } = await chrome.storage.session.get("key");
+    if (!saved) return;
+
+    key = await importKey(saved);
     start();
 })();
