@@ -1,6 +1,6 @@
 const PATTERN = /jail\{([A-Za-z0-9+\/=]+)\}/;
 let key;
-
+const api = globalThis.browser ?? globalThis.chrome;
 
 // ciphertext to normal text
 async function decrypt(b64) {
@@ -131,10 +131,10 @@ async function encryptbox(box) {
 
 // only runs on site where user has turned on, and only with a passphrase set
 (async () => {
-    const { sites = {} } = await chrome.storage.local.get("sites");
+    const { sites = {} } = await api.storage.local.get("sites");
     if (!sites[location.hostname]) return;
 
-    const { key: saved } = await chrome.storage.session.get("key");
+    const { key: saved } = await api.storage.session.get("key");
     if (!saved) return;
 
     key = await importKey(saved);
