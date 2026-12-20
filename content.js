@@ -55,6 +55,8 @@ async function scan(root) {
         if (match) {
             try {
                 node.textContent = node.textContent.replace(match[0], await decrypt(match[1]));
+                node.parentElement.classList.add("jail-decrypted");
+                node.parentElement.title = "Decrypted by JAIL";
             } catch {
                 // (if wrong pass or random text)
                 node.textContent = node.textContent.replace(match[0], "[JAIL🔒] : HEY!! this couldn't be decrypted. Check your passkey or tell them to send again.");
@@ -66,6 +68,11 @@ async function scan(root) {
 }
 
 function start() {
+    // small lock befire decrypted msg to denote decryption (drawn by css so copying the msg wont copy the lock)
+    const style = document.createElement("style");
+    style.textContent = `.jail-decrypted::before { content: "🔓"; font-size: .75em; opacity: .5; margin-right: .3em; }`;
+    document.head.append(style);
+
     new MutationObserver(mutations => {
         for (const m of mutations) {
             if (m.type === "characterData") {
