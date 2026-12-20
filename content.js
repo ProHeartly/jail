@@ -86,7 +86,7 @@ function start() {
 
         if (e.altKey && e.code === "KeyE") {
             e.preventDefault();
-            await encryptbox(box);
+            await toggleBox(box);
         }
         
         const text = box.textContent;
@@ -100,6 +100,13 @@ function start() {
             }));
         }
     }, true);
+}
+
+async function toggleBox(box) {
+    const match = box.textContent.match(PATTERN);
+    const out = match ? await decrypt(match[1]) : await encrypt(box.textContent);
+    document.execCommand("selectAll");
+    document.execCommand("insertText", false, out);
 }
 
 // swaps the content of box with encrypted version
