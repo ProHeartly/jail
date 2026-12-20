@@ -56,7 +56,8 @@ async function scan(root) {
             try {
                 node.textContent = node.textContent.replace(match[0], await decrypt(match[1]));
             } catch {
-                // just leave it alone (if wrong pass or random text)
+                // (if wrong pass or random text)
+                node.textContent = node.textContent.replace(match[0], "[JAIL🔒] : HEY!! this couldn't be decrypted. Check your passkey or tell them to send again.");
             }
         } else {
             continue;
