@@ -81,16 +81,32 @@ function start() {
 
     // Alt+E in the msg box activates the encrypt
     document.addEventListener("keydown", async e => {
-        if (!e.altKey || e.code !== "KeyE") return;
-
         const box = document.activeElement;
         if (!box.isContentEditable) return;
 
-        e.preventDefault();
-        const out = await encrypt(box.textContent);
-        document.execCommand("selectAll");
-        document.execCommand("insertText", false, out);
-    });
+        if (e.altKey && e.code === "KeyE") {
+            e.preventDefault();
+            await encryptbox(box);
+        }
+        
+        const text = box.textContent;
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing && text && !text.startsWith("jail{")) {
+            e.preventDefault();
+            e.stopPropagation();
+            await encryptbox(box);
+
+            box.dispatchEvent(new KeyboardEvent("keydown", {
+                key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true
+            }));
+        }
+    }, true);
+}
+
+// swaps the content of box with encrypted version
+async function encryptbox(box) {
+    const out = await encrypt(box.textContent);
+    document.execCommand("selectAll");
+    document.execCommand("insertText", false, out);
 }
 
 
